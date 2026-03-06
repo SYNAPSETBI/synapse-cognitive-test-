@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse TBI Cognitive Test</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6f8;
+text-align:center;
+padding:30px;
+}
+
+.section{
+margin:40px auto;
+max-width:700px;
+background:white;
+padding:30px;
+border-radius:10px;
+box-shadow:0 5px 20px rgba(0,0,0,.1);
+}
+
+button{
+padding:12px 20px;
+font-size:18px;
+border:none;
+border-radius:6px;
+background:#2c7be5;
+color:white;
+cursor:pointer;
+margin:10px;
+}
+
+#reactionBox{
+width:300px;
+height:180px;
+background:#ccc;
+margin:20px auto;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:28px;
+font-weight:bold;
+border-radius:10px;
+cursor:pointer;
+}
+
+canvas{
+border:2px solid #333;
+background:white;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Synapse TBI Cognitive Screening</h1>
+
+<div class="section">
+
+<h2>Reaction Time Test</h2>
+
+<button onclick="startReaction()">Start</button>
+
+<div id="reactionBox">WAIT</div>
+
+<div id="reactionResult"></div>
+
+</div>
+
+<div class="section">
+
+<h2>Choice Reaction Test</h2>
+
+<button onclick="startChoice()">Start</button>
+
+<div id="choiceStimulus" style="font-size:40px;height:80px"></div>
+
+<button onclick="choiceClick('LEFT')">LEFT</button> <button onclick="choiceClick('RIGHT')">RIGHT</button>
+
+<div id="choiceResult"></div>
+
+</div>
+
+<div class="section">
+
+<h2>Go / No-Go Test</h2>
+
+<button onclick="startGNG()">Start</button>
+
+<div id="gngStimulus" style="font-size:40px;height:80px"></div>
+
+<div id="gngResult"></div>
+
+</div>
+
+<div class="section">
+
+<h2>Trail Making Test</h2>
+
+<button onclick="startTrail('A')">Trail A</button> <button onclick="startTrail('B')">Trail B</button>
+
+<br><br>
+
+<canvas id="trailCanvas" width="600" height="450"></canvas>
+
+<div id="trailResult"></div>
+
+</div>
+
+<script>
+
+/* REACTION TIME */
+
+let rStart
+let rReady=false
+let rTimes=[]
+
+function startReaction(){
+
+document.getElementById("reactionResult").innerHTML=""
+rTimes=[]
+nextReaction()
+
+}
+
+function nextReaction(){
+
+document.getElementById("reactionBox").style.background="#ccc"
+document.getElementById("reactionBox").innerHTML="WAIT"
+
+let delay=Math.random()*3000+2000
+
+setTimeout(function(){
+
+document.getElementById("reactionBox").style.background="green"
+document.getElementById("reactionBox").innerHTML="CLICK"
+
+rStart=performance.now()
+rReady=true
+
+},delay)
+
+}
+
+document.getElementById("reactionBox").onclick=function(){
+
+if(!rReady) return
+
+let time=Math.round(performance.now()-rStart)
+
+rTimes.push(time)
+rReady=false
+
+if(rTimes.length<5){
+
+nextReaction()
+
+}else{
+
+let avg=Math.round(rTimes.reduce((a,b)=>a+b)/rTimes.length)
+
+document.getElementById("reactionResult").innerHTML=
+"Average Reaction Time: "+avg+" ms"
+
+}
+
+}
+
+/* CHOICE REACTION */
+
+let cStart
+let cCorrect
+
+function startChoice(){
+
+let delay=Math.random()*2000+1500
+
+setTimeout(function(){
+
+cCorrect=Math.random()<0.5?"LEFT":"RIGHT"
+
+document.getElementById("choiceStimulus").innerHTML=cCorrect
+
+cStart=performance.now()
+
+},delay)
+
+}
+
+function choiceClick(ans){
+
+if(!cCorrect) return
+
+let time=Math.round(performance.now()-cStart)
+
+document.getElementById("choiceResult").innerHTML=
+ans==cCorrect?
+"Correct: "+time+" ms":
+"Incorrect"
+
+cCorrect=null
+
+}
+
+/* GO NO GO */
+
+let gStart
+let gState
+
+function startGNG(){
+
+let delay=Math.random()*2000+1500
+
+setTimeout(function(){
+
+gState=Math.random()<0.7?"GO":"STOP"
+
+document.getElementById("gngStimulus").innerHTML=gState
+
+gStart=performance.now()
+
+},delay)
+
+}
+
+document.getElementById("gngStimulus").onclick=function(){
+
+if(gState=="GO"){
+
+let rt=Math.round(performance.now()-gStart)
+
+document.getElementById("gngResult").innerHTML="Correct "+rt+" ms"
+
+}else{
+
+document.getElementById("gngResult").innerHTML="Impulse Error"
+
+}
+
+gState=null
+
+}
+
+/* TRAIL MAKING */
+
+let ctx=document.getElementById("trailCanvas").getContext("2d")
+let nodes=[]
+let expected=0
+let tStart
+
+function startTrail(type){
+
+ctx.clearRect(0,0,600,450)
+
+nodes=[]
+expected=0
+
+let labels=[]
+
+if(type=="A"){
+
+for(let i=1;i<=10;i++) labels.push(i)
+
+}else{
+
+let letters=["A","B","C","D","E"]
+
+for(let i=1;i<=5;i++){
+labels.push(i)
+labels.push(letters[i-1])
+}
+
+}
+
+labels.sort(()=>Math.random()-0.5)
+
+labels.forEach(label=>{
+
+nodes.push({
+
+x:Math.random()*540+30,
+y:Math.random()*390+30,
+label:label
+
+})
+
+})
+
+nodes.forEach(n=>{
+
+ctx.beginPath()
+ctx.arc(n.x,n.y,20,0,Math.PI*2)
+ctx.stroke()
+
+ctx.fillText(n.label,n.x-5,n.y+5)
+
+})
+
+tStart=performance.now()
+
+}
+
+document.getElementById("trailCanvas").onclick=function(e){
+
+let rect=this.getBoundingClientRect()
+
+let x=e.clientX-rect.left
+let y=e.clientY-rect.top
+
+nodes.forEach(n=>{
+
+let d=Math.hypot(n.x-x,n.y-y)
+
+if(d<20 && n.label==expected+1){
+
+expected++
+
+if(expected==nodes.length){
+
+let time=Math.round((performance.now()-tStart)/1000)
+
+document.getElementById("trailResult").innerHTML=
+"Completed in "+time+" seconds"
+
+}
+
+}
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
